@@ -1,0 +1,11 @@
+# Security headers for the editor when it's served as static assets. The page
+# and its WebAssembly are same-origin; images come from the open file as blob:
+# URLs. Run formatting is inline style, hence 'unsafe-inline' for styles only;
+# scripts never run inline, so injected markup can't run code. The build sets
+# frame-ancestors from VITE_EMBED_ORIGINS ('none' when it's empty).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Cross-Origin-Opener-Policy: same-origin
