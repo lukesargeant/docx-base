@@ -5,6 +5,8 @@ back with everything it didn't touch left byte-for-byte as it was. Built from
 scratch: a Rust document engine compiled to WebAssembly and a plain
 TypeScript page-layout editor.
 
+![docx-base in the browser: a garden report with a title, headings, formatting and lists](docs/screenshot.png)
+
 **For builders:** if you're making something that needs a document editor
 inside it (an AI workflow over customers' contracts, a report generator with
 a human in the loop, a domain tool), docx-base is a starting point that
@@ -36,8 +38,8 @@ document stays in your browser.
 - **Undo for everything:** every edit is a versioned JSON operation with its
   inverse.
 - **Co-editing, through a host:** operations rebase over other people's, so
-  a page that embeds the editor can share a file and run its session
-  ([docs/collaboration.md](docs/collaboration.md)).
+  a page that embeds the editor can share a document and run its session;
+  concurrent edits merge (see Hosting below).
 - **Embeddable:** a host page can load the editor in an iframe and hand it
   files over [`postMessage`](docs/embedding.md).
 
@@ -55,22 +57,37 @@ cd web && npm install && npm run dev
 The editor opens on http://127.0.0.1:5210. Tests: `npm test` (engine) and
 `npm run test:web` (editor) in `web/`.
 
-To serve it yourself, `npm run build` and publish `web/dist` as static files.
-`web/public/_headers` holds the security headers (Cloudflare Pages and
-Netlify read that file; other hosts need the same headers set their way).
+## Hosting and co-editing
 
-## Embedding
+`web/` builds to static files (`npm run build`, then serve `web/dist` with its
+`_headers`; Cloudflare Pages and Netlify read that file, other hosts need the
+same headers set their way): the editor works on its own, with no server.
 
-`?embed=1` turns the editor into a frame a host page drives: it hides Open,
-Save and New, takes files from the host and hands edited files back. Only
-origins listed at build time may embed it or talk to it:
+Storage, sharing and co-editing belong to a host page that embeds the editor
+([docs/embedding.md](docs/embedding.md)) and owns accounts, storage and who
+may open what. Embedded (`?embed=1`), the editor hides Open, Save and New,
+opens and saves files over `postMessage`, and syncs a shared document through
+the host (`web/src/embed.ts`, `web/src/sync.ts`); it opens no connections of
+its own. The host runs a session per shared document that orders everyone's
+edits and merges concurrent ones with the engine;
+[docs/collaboration.md](docs/collaboration.md) says what it must do.
+
+Only origins listed at build time may embed the editor or talk to it:
 
 ```bash
 VITE_EMBED_ORIGINS=https://hub.example npm run build
 ```
 
 The build writes the same list into the `frame-ancestors` of `_headers`.
-The protocol is in [docs/embedding.md](docs/embedding.md).
+
+## Sibling editors
+
+docx-base is one of three editors built the same way (a Rust engine in
+WebAssembly, a plain TypeScript view, and the same embedding protocol), so a
+host page can frame all three alike:
+
+- [xlsx-base](https://github.com/lukesargeant/xlsx-base): spreadsheets (`.xlsx`)
+- [pptx-base](https://github.com/lukesargeant/pptx-base): presentations (`.pptx`)
 
 ## License
 
@@ -90,4 +107,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to send a change and
 [SECURITY.md](SECURITY.md) to report a vulnerability.
 [AGENTS.md](AGENTS.md) is the guide for contributors, human or AI: the layout,
 the commands and the rules that keep files faithful.
-[docs/operations.md](docs/operations.md) describes the operations.
+[docs/operations.md](docs/operations.md) describes the operations and
+[docs/collaboration.md](docs/collaboration.md) the co-editing protocol.
